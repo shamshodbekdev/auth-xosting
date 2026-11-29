@@ -4,16 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { SocialLogin } from "@/components/auth/SocialLogin";
-import { login } from "@/lib/auth-service";
+import { useAuth } from "@/context/AuthContext";
+import { describeError } from "@/lib/auth-service";
 import { loginSchema, type LoginValues } from "@/lib/validation";
 
 export function LoginForm() {
+  const { login, status } = useAuth();
   const [succeeded, setSucceeded] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
@@ -26,9 +29,16 @@ export function LoginForm() {
 
   const onSubmit = async (values: LoginValues) => {
     setSucceeded(false);
-    await login(values);
-    setSucceeded(true);
+    setServerError(null);
+    try {
+      await login(values);
+      setSucceeded(true);
+    } catch (error) {
+      setServerError(describeError(error, "login"));
+    }
   };
+
+  const busy = isSubmitting || status === "redirecting";
 
   return (
     <>
@@ -65,15 +75,22 @@ export function LoginForm() {
           </Link>
         </div>
 
-        {succeeded && (
+        {serverError && (
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            <AlertCircle className="h-5 w-5 shrink-0" />
+            {serverError}
+          </div>
+        )}
+
+        {(succeeded || status === "redirecting") && (
           <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             Muvaffaqiyatli kirdingiz!
           </div>
         )}
 
-        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? (
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy ? (
             <>
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               Tekshirilmoqda...

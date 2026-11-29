@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { AuthProvider } from "@/context/AuthContext";
 import "./globals.css";
 
 const inter = Inter({
@@ -34,7 +35,7 @@ export default function RootLayout({
   return (
     <html lang="uz" className={`${inter.variable} scroll-smooth`}>
       <body className="bg-background text-white antialiased selection:bg-primary-500/30">
-        {children}
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

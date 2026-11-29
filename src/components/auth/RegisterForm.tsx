@@ -4,23 +4,26 @@ import Link from "next/link";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2, Lock, Mail, Phone, User } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, Lock, Mail, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { SocialLogin } from "@/components/auth/SocialLogin";
-import { register as registerUser } from "@/lib/auth-service";
+import { useAuth } from "@/context/AuthContext";
+import { describeError, registerFieldErrors } from "@/lib/auth-service";
 import { formatUzPhone } from "@/lib/phone";
 import { registerSchema, type RegisterValues } from "@/lib/validation";
 
 export function RegisterForm() {
+  const { register: registerUser, status } = useAuth();
   const [succeeded, setSucceeded] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const {
     register,
     control,
     handleSubmit,
-    reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
@@ -36,10 +39,19 @@ export function RegisterForm() {
 
   const onSubmit = async (values: RegisterValues) => {
     setSucceeded(false);
-    await registerUser(values);
-    setSucceeded(true);
-    reset();
+    setServerError(null);
+    try {
+      await registerUser(values);
+      setSucceeded(true);
+    } catch (error) {
+      const fieldErrors = registerFieldErrors(error);
+      const entries = Object.entries(fieldErrors) as [keyof typeof fieldErrors, string][];
+      entries.forEach(([field, message]) => setError(field, { type: "server", message }));
+      if (entries.length === 0) setServerError(describeError(error, "register"));
+    }
   };
+
+  const busy = isSubmitting || status === "redirecting";
 
   return (
     <>
@@ -94,7 +106,7 @@ export function RegisterForm() {
           id="password"
           type="password"
           label="Parol"
-          placeholder="Kamida 8 ta belgi"
+          placeholder="Kamida 10 ta belgi"
           autoComplete="new-password"
           icon={<Lock className="h-5 w-5" />}
           error={errors.password?.message}
@@ -132,6 +144,13 @@ export function RegisterForm() {
           )}
         </div>
 
+        {serverError && (
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            <AlertCircle className="h-5 w-5 shrink-0" />
+            {serverError}
+          </div>
+        )}
+
         {succeeded && (
           <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -139,8 +158,8 @@ export function RegisterForm() {
           </div>
         )}
 
-        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? (
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy ? (
             <>
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               Yaratilmoqda...

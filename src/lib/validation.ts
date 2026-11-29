@@ -25,7 +25,7 @@ export const registerSchema = z
       .regex(/^\+998 \d{2} \d{3} \d{2} \d{2}$/, "Telefon raqamini to'liq kiriting"),
     password: z
       .string()
-      .min(8, "Parol kamida 8 ta belgidan iborat bo'lishi kerak")
+      .min(10, "Parol kamida 10 ta belgidan iborat bo'lishi kerak")
       .max(64, "Parol 64 ta belgidan oshmasligi kerak"),
     confirmPassword: z.string().min(1, "Parolni qayta kiriting"),
     terms: z.boolean().refine((v) => v, "Foydalanish shartlariga rozilik bering"),
