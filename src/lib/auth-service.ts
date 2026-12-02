@@ -53,6 +53,22 @@ export async function register(values: RegisterValues): Promise<string> {
   return tokens.access;
 }
 
+/** Parolni tiklash havolasini emailga yuboradi (hisob bor-yo'qligini oshkor qilmaydi) */
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiRequest<void>("/api/v1/auth/password/reset", {
+    method: "POST",
+    body: { email: email.trim().toLowerCase() },
+  });
+}
+
+/** Emaildagi havola orqali yangi parol o'rnatadi */
+export async function confirmPasswordReset(uid: string, token: string, newPassword: string): Promise<void> {
+  await apiRequest<void>("/api/v1/auth/password/reset/confirm", {
+    method: "POST",
+    body: { uid, token, new_password: newPassword },
+  });
+}
+
 /** Mavjud sessiyani (cookie) tekshiradi. Sessiya bo'lmasa null qaytaradi. */
 export async function restoreSession(): Promise<string | null> {
   try {

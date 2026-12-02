@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Gauge, ShieldCheck, Headset } from "lucide-react";
+import { DatabaseBackup, Gauge, Headset } from "lucide-react";
 
 const highlights = [
-  { icon: Gauge, text: "NVMe SSD asosidagi tezkor serverlar" },
-  { icon: ShieldCheck, text: "DDoS himoyasi va 99.9% Uptime" },
-  { icon: Headset, text: "24/7 texnik yordam xizmati" },
+  { icon: Gauge, text: "NVMe SSD disklar, CloudLinux va ISPmanager 6" },
+  { icon: DatabaseBackup, text: "Bepul SSL va kunlik zaxira nusxalar" },
+  { icon: Headset, text: "Telegram va onlayn chat orqali o'zbek tilida yordam" },
 ];
 
 interface AuthShellProps {

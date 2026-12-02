@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,7 +7,7 @@ import { AlertCircle, CheckCircle2, Loader2, Lock, Mail, Phone, User } from "luc
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { SocialLogin } from "@/components/auth/SocialLogin";
+import { KeepNextLink } from "@/components/auth/KeepNextLink";
 import { useAuth } from "@/context/AuthContext";
 import { describeError, registerFieldErrors } from "@/lib/auth-service";
 import { formatUzPhone } from "@/lib/phone";
@@ -129,8 +128,12 @@ export function RegisterForm() {
             label={
               <>
                 Men{" "}
-                <a href="https://xosting.net/terms" className="text-primary-400 hover:text-primary-100">
+                <a href="https://xosting.net/terms" target="_blank" rel="noopener" className="text-primary-400 hover:text-primary-100">
                   foydalanish shartlari
+                </a>{" "}
+                va{" "}
+                <a href="https://xosting.net/privacy" target="_blank" rel="noopener" className="text-primary-400 hover:text-primary-100">
+                  maxfiylik siyosati
                 </a>{" "}
                 bilan roziman
               </>
@@ -170,13 +173,11 @@ export function RegisterForm() {
         </Button>
       </form>
 
-      <SocialLogin />
-
       <p className="mt-8 text-center text-gray-400">
         Hisobingiz bormi?{" "}
-        <Link href="/" className="font-medium text-primary-400 transition-colors hover:text-primary-100">
+        <KeepNextLink href="/" className="font-medium text-primary-400 transition-colors hover:text-primary-100">
           Kirish
-        </Link>
+        </KeepNextLink>
       </p>
     </>
   );

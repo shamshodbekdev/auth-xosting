@@ -8,7 +8,7 @@ import { AlertCircle, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { SocialLogin } from "@/components/auth/SocialLogin";
+import { KeepNextLink } from "@/components/auth/KeepNextLink";
 import { useAuth } from "@/context/AuthContext";
 import { describeError } from "@/lib/auth-service";
 import { loginSchema, type LoginValues } from "@/lib/validation";
@@ -68,7 +68,7 @@ export function LoginForm() {
         <div className="flex items-center justify-between gap-4">
           <Checkbox label="Meni eslab qol" {...register("remember")} />
           <Link
-            href="https://xosting.net/forgot-password"
+            href="/forgot-password"
             className="text-sm text-primary-400 transition-colors hover:text-primary-100"
           >
             Parolni unutdingizmi?
@@ -101,13 +101,11 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <SocialLogin />
-
       <p className="mt-8 text-center text-gray-400">
         Hisobingiz yo&apos;qmi?{" "}
-        <Link href="/register" className="font-medium text-primary-400 transition-colors hover:text-primary-100">
+        <KeepNextLink href="/register" className="font-medium text-primary-400 transition-colors hover:text-primary-100">
           Ro&apos;yxatdan o&apos;ting
-        </Link>
+        </KeepNextLink>
       </p>
     </>
   );

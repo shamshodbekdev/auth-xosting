@@ -35,5 +35,21 @@ export const registerSchema = z
     message: "Parollar bir-biriga mos kelmadi",
   });
 
+const newPassword = z
+  .string()
+  .min(10, "Parol kamida 10 ta belgidan iborat bo'lishi kerak")
+  .max(64, "Parol 64 ta belgidan oshmasligi kerak");
+
+export const forgotSchema = z.object({ email: emailField });
+
+export const resetSchema = z
+  .object({ password: newPassword, confirmPassword: z.string().min(1, "Parolni qayta kiriting") })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Parollar bir-biriga mos kelmadi",
+  });
+
+export type ForgotValues = z.infer<typeof forgotSchema>;
+export type ResetValues = z.infer<typeof resetSchema>;
 export type LoginValues = z.infer<typeof loginSchema>;
 export type RegisterValues = z.infer<typeof registerSchema>;

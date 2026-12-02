@@ -45,7 +45,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     restoreSession()
       .then((access) => {
         if (cancelled) return;
-        if (access) {
+        // Password reset pages stay usable even with a session in this browser
+        if (access && !/^\/(forgot|reset)-password/.test(window.location.pathname)) {
           setStatus("redirecting");
           goToDashboard();
         } else {
