@@ -1,6 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { usePrefs } from "@/context/PrefsContext";
+import type { Locale } from "@/lib/messages";
 import {
   login as loginRequest,
   register as registerRequest,
@@ -27,8 +29,8 @@ function nextParam(): string | null {
   return new URLSearchParams(window.location.search).get("next");
 }
 
-function goToDashboard(delay = 0) {
-  const target = resolveRedirect(nextParam());
+function goToDashboard(locale: Locale, delay = 0) {
+  const target = resolveRedirect(nextParam(), locale);
   window.setTimeout(() => window.location.replace(target), delay);
 }
 
@@ -39,6 +41,12 @@ function goToDashboard(delay = 0) {
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("checking");
+  const { locale } = usePrefs();
+  // tilni keyin almashtirsa ham kabinet shu tilda ochiladi
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Password reset pages stay usable even with a session in this browser
         if (access && !/^\/(forgot|reset)-password/.test(window.location.pathname)) {
           setStatus("redirecting");
-          goToDashboard();
+          goToDashboard(localeRef.current);
         } else {
           setStatus("anonymous");
         }
@@ -62,13 +70,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (values: LoginValues) => {
     await loginRequest(values);
     setStatus("redirecting");
-    goToDashboard(REDIRECT_DELAY_MS);
+    goToDashboard(localeRef.current, REDIRECT_DELAY_MS);
   }, []);
 
   const register = useCallback(async (values: RegisterValues) => {
     await registerRequest(values);
     setStatus("redirecting");
-    goToDashboard(REDIRECT_DELAY_MS);
+    goToDashboard(localeRef.current, REDIRECT_DELAY_MS);
   }, []);
 
   const value = useMemo(() => ({ status, login, register }), [status, login, register]);

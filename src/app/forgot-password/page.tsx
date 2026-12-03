@@ -1,15 +1,12 @@
-import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { ForgotForm } from "@/components/auth/ForgotForm";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Parolni tiklash — xosting.net",
-  description: "xosting.net hisobingiz parolini email orqali tiklang.",
-};
+export const generateMetadata = () => pageMetadata("forgot");
 
-export default function ForgotPasswordPage() {
+export default function Page() {
   return (
-    <AuthShell title="Parolni tiklash" subtitle="Hisobingiz emailini kiriting — yangi parol o'rnatish havolasini yuboramiz.">
+    <AuthShell page="forgot">
       <ForgotForm />
     </AuthShell>
   );

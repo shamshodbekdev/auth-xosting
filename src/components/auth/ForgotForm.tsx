@@ -1,24 +1,33 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, ArrowLeft, Loader2, Mail, MailCheck } from "lucide-react";
+import { ArrowLeft, Mail, MailCheck } from "lucide-react";
 import { KeepNextLink } from "@/components/auth/KeepNextLink";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { ApiError, NetworkError } from "@/lib/api";
-import { requestPasswordReset } from "@/lib/auth-service";
+import { usePrefs } from "@/context/PrefsContext";
+import { describeError, requestPasswordReset } from "@/lib/auth-service";
 import { forgotSchema, type ForgotValues } from "@/lib/validation";
 
 export function ForgotForm() {
+  const { m } = usePrefs();
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const schema = useMemo(() => forgotSchema(m.validation), [m]);
   const {
     register,
     handleSubmit,
+    setFocus,
     formState: { errors, isSubmitting },
-  } = useForm<ForgotValues>({ resolver: zodResolver(forgotSchema), defaultValues: { email: "" } });
+  } = useForm<ForgotValues>({ resolver: zodResolver(schema), defaultValues: { email: "" } });
+
+  // kursor birinchi maydonda (server chizgan sahifada autoFocus hydration'dan keyin ishlamaydi)
+  useEffect(() => {
+    setFocus("email");
+  }, [setFocus]);
 
   const onSubmit = async ({ email }: ForgotValues) => {
     setServerError(null);
@@ -26,42 +35,41 @@ export function ForgotForm() {
       await requestPasswordReset(email);
       setSentTo(email.trim().toLowerCase());
     } catch (error) {
-      setServerError(
-        error instanceof ApiError && error.status === 429
-          ? "Juda ko'p urinish bo'ldi. Bir daqiqadan so'ng qayta urinib ko'ring."
-          : error instanceof NetworkError
-            ? "Server bilan bog'lanib bo'lmadi. Internet aloqasini tekshiring."
-            : "Xatolik yuz berdi. Qayta urinib ko'ring.",
-      );
+      setServerError(describeError(error, "other", m.errors));
     }
   };
 
   const back = (
     <KeepNextLink
       href="/"
-      className="mt-8 inline-flex items-center gap-2 text-sm text-primary-400 transition-colors hover:text-primary-100"
+      className="mt-8 inline-flex items-center gap-2 rounded text-sm font-medium text-primary-400 transition-colors hover:text-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50"
     >
-      <ArrowLeft className="h-4 w-4" />
-      Kirish sahifasiga qaytish
+      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+      {m.forgot.back}
     </KeepNextLink>
   );
 
   if (sentTo) {
+    const [before, after] = m.forgot.sent.split("{email}");
     return (
-      <div role="status">
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-4 text-emerald-200">
-          <MailCheck className="mt-0.5 h-5 w-5 shrink-0" />
-          <p className="text-sm leading-relaxed">
-            Agar <b className="text-white">{sentTo}</b> bilan hisob mavjud bo&apos;lsa, unga parolni tiklash havolasi
-            yuborildi. Havola 1 soat amal qiladi. Xat kelmasa, «Spam» papkasini tekshiring.
+      <div>
+        <div role="status" className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-success">
+            <MailCheck className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <p className="mt-4 font-semibold text-fg">{m.forgot.sentTitle}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
+            {before}
+            <b className="break-all font-semibold text-fg">{sentTo}</b>
+            {after}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setSentTo(null)}
-          className="mt-5 text-sm text-gray-400 underline-offset-4 hover:text-white hover:underline"
+          className="mt-5 rounded text-sm text-fg-subtle underline-offset-4 hover:text-fg hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/50"
         >
-          Boshqa email kiritish
+          {m.forgot.other}
         </button>
         <div>{back}</div>
       </div>
@@ -74,31 +82,22 @@ export function ForgotForm() {
         <Input
           id="email"
           type="email"
-          label="Email"
-          placeholder="sizning@email.uz"
+          label={m.common.email}
+          placeholder={m.common.emailPlaceholder}
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           icon={<Mail className="h-5 w-5" />}
           error={errors.email?.message}
           {...register("email")}
         />
-        {serverError && (
-          <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            <AlertCircle className="h-5 w-5 shrink-0" />
-            {serverError}
-          </div>
-        )}
-        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Yuborilmoqda...
-            </>
-          ) : (
-            "Havolani yuborish"
-          )}
+        {serverError && <Alert tone="error">{serverError}</Alert>}
+        <Button type="submit" loading={isSubmitting}>
+          {isSubmitting ? m.forgot.submitting : m.forgot.submit}
         </Button>
       </form>
       {back}
     </>
   );
 }
+

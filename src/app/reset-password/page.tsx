@@ -1,16 +1,12 @@
-import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { ResetForm } from "@/components/auth/ResetForm";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Yangi parol — xosting.net",
-  description: "xosting.net hisobingiz uchun yangi parol o'rnating.",
-  robots: { index: false },
-};
+export const generateMetadata = () => pageMetadata("reset");
 
-export default function ResetPasswordPage() {
+export default function Page() {
   return (
-    <AuthShell title="Yangi parol o'rnating" subtitle="Hisobingiz uchun yangi, ishonchli parol tanlang.">
+    <AuthShell page="reset">
       <ResetForm />
     </AuthShell>
   );

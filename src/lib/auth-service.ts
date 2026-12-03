@@ -1,5 +1,6 @@
 import { ApiError, CLIENT, NetworkError, apiRequest } from "@/lib/api";
 import { DASHBOARD_URL, REDIRECT_ORIGINS } from "@/lib/config";
+import { DEFAULT_LOCALE, type Locale, type Messages } from "@/lib/messages";
 import type { LoginValues, RegisterValues } from "@/lib/validation";
 
 /**
@@ -83,8 +84,11 @@ export async function restoreSession(): Promise<string | null> {
   }
 }
 
-/** `?next=` faqat ruxsat etilgan manzillarga yo'naltiradi (open redirect himoyasi) */
-export function resolveRedirect(next: string | null | undefined): string {
+/**
+ * `?next=` faqat ruxsat etilgan manzillarga yo'naltiradi (open redirect himoyasi).
+ * `next` bo'lmasa — kabinet, tanlangan tilda (my.xosting.net/en ...).
+ */
+export function resolveRedirect(next: string | null | undefined, locale: Locale = DEFAULT_LOCALE): string {
   if (next) {
     try {
       const target = new URL(next, DASHBOARD_URL);
@@ -93,50 +97,44 @@ export function resolveRedirect(next: string | null | undefined): string {
       /* noto'g'ri URL — standart manzilga */
     }
   }
-  return DASHBOARD_URL;
+  return locale === DEFAULT_LOCALE ? DASHBOARD_URL : `${DASHBOARD_URL}/${locale}`;
 }
 
-/** Foydalanuvchiga ko'rsatiladigan xato matni */
-export function describeError(error: unknown, context: "login" | "register"): string {
-  if (error instanceof NetworkError) {
-    return "Server bilan bog'lanib bo'lmadi. Internet aloqasini tekshirib, qayta urinib ko'ring.";
-  }
+/** Foydalanuvchiga ko'rsatiladigan xato matni (tanlangan tilda) */
+export function describeError(error: unknown, context: "login" | "register" | "other", e: Messages["errors"]): string {
+  if (error instanceof NetworkError) return e.network;
   if (error instanceof ApiError) {
-    if (error.status === 429) return "Juda ko'p urinish bo'ldi. Bir daqiqadan so'ng qayta urinib ko'ring.";
-    if (context === "login" && (error.status === 401 || error.status === 400)) {
-      return "Email yoki parol noto'g'ri.";
-    }
-    if (error.status === 403) return "Bu hisob bilan kirishga ruxsat berilmagan.";
-    if (error.status >= 500) return "Serverda vaqtinchalik nosozlik. Birozdan so'ng qayta urinib ko'ring.";
+    if (error.status === 429) return e.tooMany;
+    if (context === "login" && (error.status === 401 || error.status === 400)) return e.wrongCredentials;
+    if (error.status === 403) return e.forbidden;
+    if (error.status >= 500) return e.server;
   }
-  return context === "login"
-    ? "Kirishda xatolik yuz berdi. Qayta urinib ko'ring."
-    : "Ro'yxatdan o'tishda xatolik yuz berdi. Qayta urinib ko'ring.";
+  return context === "login" ? e.loginFailed : context === "register" ? e.registerFailed : e.generic;
 }
 
-/** Ro'yxatdan o'tishdagi maydon xatolarini forma maydonlariga moslaydi */
-export function registerFieldErrors(error: unknown): Partial<Record<"email" | "password" | "phone" | "fullName", string>> {
+type FieldErrors = Partial<Record<"email" | "password" | "phone" | "fullName", string>>;
+
+/** Ro'yxatdan o'tish / yangi paroldagi server xatolarini forma maydonlariga moslaydi */
+export function registerFieldErrors(error: unknown, m: Messages): FieldErrors {
   if (!(error instanceof ApiError) || error.status !== 400) return {};
   const fields = error.fieldErrors;
-  const out: Partial<Record<"email" | "password" | "phone" | "fullName", string>> = {};
+  const out: FieldErrors = {};
   if (fields.email) {
-    out.email = fields.email.some((m) => m.includes("already exists"))
-      ? "Bu email bilan hisob allaqachon mavjud"
-      : "Email manzili noto'g'ri kiritilgan";
+    out.email = fields.email.some((msg) => msg.includes("already exists")) ? m.errors.emailExists : m.validation.emailInvalid;
   }
   // Django parol validatorlari: uzunlik, oddiy parol, faqat raqam, shaxsiy ma'lumotga o'xshash
-  const passwordErrors = [...(fields.password ?? []), ...(fields.non_field_errors ?? [])];
+  const passwordErrors = [...(fields.password ?? []), ...(fields.new_password ?? []), ...(fields.non_field_errors ?? [])];
   if (passwordErrors.length) {
     const text = passwordErrors.join(" ").toLowerCase();
     out.password = text.includes("too short")
-      ? "Parol kamida 10 ta belgidan iborat bo'lishi kerak"
+      ? m.validation.passwordShort
       : text.includes("similar")
-        ? "Parol ism yoki emailga juda o'xshash"
+        ? m.errors.passwordSimilar
         : text.includes("numeric")
-          ? "Parol faqat raqamlardan iborat bo'lmasligi kerak"
-          : "Parol juda oddiy. Harflar, raqamlar va belgilarni aralashtiring";
+          ? m.errors.passwordNumeric
+          : m.errors.passwordCommon;
   }
-  if (fields.phone) out.phone = "Telefon raqami noto'g'ri";
-  if (fields.first_name || fields.last_name) out.fullName = "Ism juda uzun kiritilgan";
+  if (fields.phone) out.phone = m.errors.phoneInvalid;
+  if (fields.first_name || fields.last_name) out.fullName = m.validation.nameLong;
   return out;
 }

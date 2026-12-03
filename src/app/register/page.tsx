@@ -1,15 +1,12 @@
-import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { RegisterForm } from "@/components/auth/RegisterForm";
+import { pageMetadata } from "@/lib/page-meta";
 
-export const metadata: Metadata = {
-  title: "Ro'yxatdan o'tish — xosting.net",
-  description: "xosting.net da yangi hisob yarating va hosting xizmatlaridan foydalaning.",
-};
+export const generateMetadata = () => pageMetadata("register");
 
-export default function RegisterPage() {
+export default function Page() {
   return (
-    <AuthShell title="Hisob yaratish" subtitle="Bir necha daqiqada ro'yxatdan o'ting va loyihangizni ishga tushiring.">
+    <AuthShell page="register">
       <RegisterForm />
     </AuthShell>
   );
