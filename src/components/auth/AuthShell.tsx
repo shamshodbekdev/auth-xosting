@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { DatabaseBackup, Gauge, Headset } from "lucide-react";
 
 const highlights = [
-  { icon: Gauge, text: "NVMe SSD disklar, CloudLinux va ISPmanager 6" },
+  { icon: Gauge, text: "NVMe SSD disklar va ISPmanager 6 paneli" },
   { icon: DatabaseBackup, text: "Bepul SSL va kunlik zaxira nusxalar" },
   { icon: Headset, text: "Telegram va onlayn chat orqali o'zbek tilida yordam" },
 ];
